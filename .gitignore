@@ -1,0 +1,25 @@
+.git/
+.vscode/
+
+# Java / Maven
+target/
+dependency-reduced-pom.xml
+*.dumpstream
+
+# Node / Vite
+node_modules/
+dist/
+.vite/
+
+# Runtime uploads
+medcare-backend/uploads/
+medcare-backend/uploads-private/
+
+# Environment and secrets
+.env
+.env.*
+*.local
+
+# Logs
+*.log
+logs/
