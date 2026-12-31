@@ -1,0 +1,10 @@
+package com.example.medcare.entity;
+
+public enum AuditAction {
+    STOCK_INITIALIZED,
+    STOCK_UPDATED,
+    STOCK_DEDUCTED_ORDER,
+    STOCK_RESTORED_CANCEL,
+    PRESCRIPTION_APPROVED,
+    PRESCRIPTION_REJECTED
+}

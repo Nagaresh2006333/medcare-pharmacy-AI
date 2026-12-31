@@ -1,0 +1,47 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "Med-Care Backend (H2 Demo Mode)",
+      "request": "launch",
+      "mainClass": "com.example.medcare.MedCareApplication",
+      "projectName": "medcare-backend",
+      "cwd": "${workspaceFolder}/medcare-backend",
+      "args": "--spring.profiles.active=demo",
+      "env": {
+        "GEMINI_API_KEY": "${env:GEMINI_API_KEY}"
+      }
+    },
+    {
+      "type": "java",
+      "name": "Med-Care Backend (MySQL Mode)",
+      "request": "launch",
+      "mainClass": "com.example.medcare.MedCareApplication",
+      "projectName": "medcare-backend",
+      "cwd": "${workspaceFolder}/medcare-backend",
+      "env": {
+        "DB_URL": "jdbc:mysql://localhost:3306/medcare_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC",
+        "DB_USERNAME": "medcare",
+        "DB_PASSWORD": "medcare_root_pwd",
+        "GEMINI_API_KEY": "${env:GEMINI_API_KEY}"
+      }
+    },
+    {
+      "type": "chrome",
+      "name": "Open Med-Care Frontend (localhost:5173)",
+      "request": "launch",
+      "url": "http://localhost:5173",
+      "webRoot": "${workspaceFolder}/medcare-frontend/src"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Full Stack (H2 Demo + Frontend)",
+      "configurations": [
+        "Med-Care Backend (H2 Demo Mode)"
+      ],
+      "preLaunchTask": "Frontend: Dev Server"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+# Created at 2026-12-31T22:39:25.934
+Boot Manifest-JAR contains absolute paths in classpath 'd:\projects\med-care-pharmacy-ai\medcare-backend\target\test-classes'
+Hint: <argLine>-Djdk.net.URLClassPath.disableClassPathURLCheck=true</argLine>
+'other' has different root
+

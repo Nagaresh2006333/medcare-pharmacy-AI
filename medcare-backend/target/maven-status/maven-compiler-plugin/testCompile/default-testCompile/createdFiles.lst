@@ -1,0 +1,8 @@
+com\example\medcare\AuditLogFlowTest.class
+com\example\medcare\PasswordResetFlowTest.class
+com\example\medcare\ConcurrentStockLockingTest.class
+com\example\medcare\OrderBillPdfAndSnapshotTest.class
+com\example\medcare\OrderFlowIntegrationTest.class
+com\example\medcare\GlobalExceptionHandlerTest.class
+com\example\medcare\MedCareApplicationTests.class
+com\example\medcare\OrderServiceMockitoTest.class

@@ -1,0 +1,67 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Backend: Run (H2 Demo Mode)",
+      "type": "shell",
+      "command": "$env:JAVA_HOME='C:\\Users\\ADMIN\\.jdks\\openjdk-21.0.2'; $env:PATH=\"$env:JAVA_HOME\\bin;$env:PATH\"; & 'C:\\Users\\ADMIN\\.m2\\wrapper\\dists\\apache-maven-3.9.11-bin\\6mqf5t809d9geo83kj4ttckcbc\\apache-maven-3.9.11\\bin\\mvn.cmd' spring-boot:run -D'spring-boot.run.profiles=demo'",
+      "options": {
+        "cwd": "${workspaceFolder}/medcare-backend",
+        "shell": {
+          "executable": "powershell.exe"
+        }
+      },
+      "isBackground": true,
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": false
+      }
+    },
+    {
+      "label": "Backend: Run Tests",
+      "type": "shell",
+      "command": "$env:JAVA_HOME='C:\\Users\\ADMIN\\.jdks\\openjdk-21.0.2'; $env:PATH=\"$env:JAVA_HOME\\bin;$env:PATH\"; & 'C:\\Users\\ADMIN\\.m2\\wrapper\\dists\\apache-maven-3.9.11-bin\\6mqf5t809d9geo83kj4ttckcbc\\apache-maven-3.9.11\\bin\\mvn.cmd' test",
+      "options": {
+        "cwd": "${workspaceFolder}/medcare-backend",
+        "shell": {
+          "executable": "powershell.exe"
+        }
+      },
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Frontend: Dev Server",
+      "type": "shell",
+      "command": "npm run dev",
+      "options": {
+        "cwd": "${workspaceFolder}/medcare-frontend"
+      },
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "Frontend: Build",
+      "type": "shell",
+      "command": "npm run build",
+      "options": {
+        "cwd": "${workspaceFolder}/medcare-frontend"
+      },
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "Docker: Start MySQL 8.4",
+      "type": "shell",
+      "command": "docker compose up -d",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    }
+  ]
+}
