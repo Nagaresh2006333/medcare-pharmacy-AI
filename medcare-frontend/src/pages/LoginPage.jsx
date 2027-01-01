@@ -35,7 +35,13 @@ export default function LoginPage() {
     try {
       const user = await login(email.trim(), password);
       showToast(`Welcome back, ${user.name}!`, 'success');
-      navigate(user.role === 'ROLE_ADMIN' ? '/admin' : '/dashboard');
+      navigate(
+        user.role === 'ROLE_ADMIN'
+          ? '/admin'
+          : user.role === 'ROLE_PHARMACIST'
+            ? '/pharmacy'
+            : '/dashboard'
+      );
     } catch (err) {
       setError(extractErrorMessage(err, 'Invalid email or password'));
     } finally {
@@ -117,20 +123,27 @@ export default function LoginPage() {
 
         <div className="mt-4 pt-3 border-top">
           <div className="small text-muted text-center mb-2">Quick-fill demo accounts</div>
-          <div className="d-flex gap-2">
+          <div className="d-flex flex-wrap gap-2">
             <button
               type="button"
               className="btn btn-outline-teal btn-sm flex-fill d-flex align-items-center justify-content-center gap-1"
               onClick={() => fillDemo('user@medcare.local', 'User@1234')}
             >
-              <FiUser size={13} /> Customer Demo
+              <FiUser size={13} /> Customer
+            </button>
+            <button
+              type="button"
+              className="btn btn-outline-primary btn-sm flex-fill d-flex align-items-center justify-content-center gap-1"
+              onClick={() => fillDemo('pharma1@medcare.local', 'Pharma@123')}
+            >
+              <FiActivity size={13} /> Pharmacy
             </button>
             <button
               type="button"
               className="btn btn-outline-secondary btn-sm flex-fill d-flex align-items-center justify-content-center gap-1"
               onClick={() => fillDemo('admin@medcare.local', 'Admin@123')}
             >
-              <FiShield size={13} /> Pharmacist Demo
+              <FiShield size={13} /> Admin
             </button>
           </div>
         </div>

@@ -17,6 +17,7 @@ import ProfilePage from './pages/ProfilePage.jsx';
 import AdminDashboardPage from './pages/AdminDashboardPage.jsx';
 import AdminInventoryAlertsPage from './pages/AdminInventoryAlertsPage.jsx';
 import AdminAuditLogsPage from './pages/AdminAuditLogsPage.jsx';
+import PharmacyDashboardPage from './pages/PharmacyDashboardPage.jsx';
 
 function AppLayout({ children }) {
   return (
@@ -121,6 +122,16 @@ export default function App() {
           <ProtectedRoute>
             <AppLayout>
               <ProfilePage />
+            </AppLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/pharmacy"
+        element={
+          <ProtectedRoute requirePharmacist>
+            <AppLayout>
+              <PharmacyDashboardPage />
             </AppLayout>
           </ProtectedRoute>
         }

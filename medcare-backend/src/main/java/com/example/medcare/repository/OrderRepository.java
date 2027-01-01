@@ -47,4 +47,27 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     List<Object[]> sumUnitsSoldSinceExcludingStatus(
             @Param("since") java.time.Instant since,
             @Param("cancelledStatus") OrderStatus cancelledStatus);
+
+    @Query("""
+            SELECT DISTINCT o FROM Order o
+            JOIN o.items oi
+            WHERE oi.medicine.pharmacy.id = :pharmacyId
+            ORDER BY o.createdAt DESC
+            """)
+    List<Order> findOrdersForPharmacy(@Param("pharmacyId") Long pharmacyId);
+
+    @Query("""
+            SELECT COUNT(DISTINCT o) FROM Order o
+            JOIN o.items oi
+            WHERE oi.medicine.pharmacy.id = :pharmacyId
+            """)
+    long countOrdersForPharmacy(@Param("pharmacyId") Long pharmacyId);
+
+    @Query("""
+            SELECT CASE WHEN COUNT(oi) > 0 THEN true ELSE false END
+            FROM OrderItem oi
+            WHERE oi.order.id = :orderId
+              AND oi.medicine.pharmacy.id = :pharmacyId
+            """)
+    boolean existsOrderForPharmacy(@Param("orderId") Long orderId, @Param("pharmacyId") Long pharmacyId);
 }

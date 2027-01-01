@@ -16,7 +16,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
 
 export default function Sidebar() {
-  const { isAuthenticated, isAdmin } = useAuth();
+  const { isAuthenticated, isAdmin, isPharmacist } = useAuth();
   const { cart } = useCart();
 
   const links = !isAuthenticated
@@ -35,7 +35,14 @@ export default function Sidebar() {
           { to: '/ai-assistant', label: 'AI Assistant & Rx', icon: <FiMessageSquare /> },
           { to: '/profile', label: 'Profile & Addresses', icon: <FiUser /> },
         ]
-      : [
+      : isPharmacist
+        ? [
+            { to: '/pharmacy', label: 'Pharmacy Console', icon: <FiShield /> },
+            { to: '/medicines', label: 'Medicines Catalog', icon: <FiGrid /> },
+            { to: '/ai-assistant', label: 'AI Assistant & Rx', icon: <FiMessageSquare /> },
+            { to: '/profile', label: 'Profile & Addresses', icon: <FiUser /> },
+          ]
+        : [
           { to: '/', label: 'Home & Store', icon: <FiHome /> },
           { to: '/dashboard', label: 'Dashboard', icon: <FiPackage /> },
           { to: '/medicines', label: 'Medicines Catalog', icon: <FiGrid /> },
@@ -48,7 +55,7 @@ export default function Sidebar() {
   return (
     <aside className="mc-sidebar p-3 flex-shrink-0 no-print">
       <div className="small text-uppercase text-muted fw-semibold px-2 mb-2">
-        {!isAuthenticated ? 'Browse Pharmacy' : isAdmin ? 'Pharmacy Management' : 'Customer Menu'}
+        {!isAuthenticated ? 'Browse Pharmacy' : isAdmin ? 'Platform Admin' : isPharmacist ? 'Pharmacy Portal' : 'Customer Menu'}
       </div>
       <nav className="nav flex-column flex-lg-column flex-row flex-wrap gap-1 gap-lg-0">
         {links.map((item) => (

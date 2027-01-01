@@ -92,6 +92,7 @@ export function AuthProvider({ children }) {
   }, [clearSession]);
 
   const isAdmin = user?.role === 'ROLE_ADMIN';
+  const isPharmacist = user?.role === 'ROLE_PHARMACIST';
 
   return (
     <AuthContext.Provider
@@ -101,6 +102,7 @@ export function AuthProvider({ children }) {
         loading,
         isAuthenticated: Boolean(token && user),
         isAdmin,
+        isPharmacist,
         login,
         register,
         updateUser,

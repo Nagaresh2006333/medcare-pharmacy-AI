@@ -106,6 +106,11 @@ export default function MedicineCard({ medicine, compact = false }) {
         <span className="badge bg-light text-secondary border fw-medium" style={{ fontSize: '0.7rem' }}>
           {medicine.dosageForm}
         </span>
+        {medicine.pharmacyName && (
+          <span className="badge bg-teal-soft fw-medium" style={{ fontSize: '0.68rem' }}>
+            {medicine.pharmacyName}
+          </span>
+        )}
         {compact && (
           <span className={`badge ${medicine.rxRequired ? 'bg-danger' : 'bg-success'}`} style={{ fontSize: '0.7rem' }}>
             {medicine.rxRequired ? 'Rx' : 'OTC'}

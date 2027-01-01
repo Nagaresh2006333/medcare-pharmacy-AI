@@ -4,9 +4,11 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
 
 export default function Navbar() {
-  const { user, isAuthenticated, isAdmin, logout } = useAuth();
+  const { user, isAuthenticated, isAdmin, isPharmacist, logout } = useAuth();
   const { cart } = useCart();
   const navigate = useNavigate();
+
+  const homePath = isAdmin ? '/admin' : isPharmacist ? '/pharmacy' : '/';
 
   const handleLogout = () => {
     logout();
@@ -16,7 +18,7 @@ export default function Navbar() {
   return (
     <nav className="navbar navbar-expand-lg navbar-dark mc-navbar px-3 px-lg-4 py-2 no-print" style={{ minHeight: 64 }}>
       <div className="container-fluid px-0">
-        <Link className="navbar-brand fw-bold d-flex align-items-center gap-2" to={isAdmin ? '/admin' : '/'}>
+        <Link className="navbar-brand fw-bold d-flex align-items-center gap-2" to={homePath}>
           <span className="mc-brand-icon">
             <FiActivity size={20} />
           </span>
@@ -28,7 +30,7 @@ export default function Navbar() {
         <div className="d-flex align-items-center gap-2 gap-md-3 ms-auto">
           {isAuthenticated ? (
             <>
-              {!isAdmin && (
+              {!isAdmin && !isPharmacist && (
                 <Link to="/cart" className="btn btn-light btn-sm position-relative d-flex align-items-center gap-1 fw-semibold text-teal rounded-pill px-3">
                   <FiShoppingCart size={16} />
                   <span className="d-none d-sm-inline">Cart</span>
@@ -39,10 +41,15 @@ export default function Navbar() {
               )}
 
               <div className="d-none d-md-flex align-items-center text-white small gap-2">
-                {isAdmin ? <FiShield /> : <FiUser />}
+                {isAdmin || isPharmacist ? <FiShield /> : <FiUser />}
                 <span className="fw-medium">{user?.name}</span>
                 {isAdmin && (
-                  <span className="badge bg-white text-teal bg-opacity-90">Pharmacist / Admin</span>
+                  <span className="badge bg-white text-teal bg-opacity-90">Admin</span>
+                )}
+                {isPharmacist && (
+                  <span className="badge bg-white text-teal bg-opacity-90">
+                    {user?.pharmacy?.name || 'Pharmacist'}
+                  </span>
                 )}
               </div>
 

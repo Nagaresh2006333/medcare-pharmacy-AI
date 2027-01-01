@@ -34,6 +34,10 @@ public class User {
     @Builder.Default
     private Role role = Role.ROLE_USER;
 
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "pharmacy_id")
+    private Pharmacy pharmacy;
+
     @Column(nullable = false, updatable = false)
     @Builder.Default
     private Instant createdAt = Instant.now();

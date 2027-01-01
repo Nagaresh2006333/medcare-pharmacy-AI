@@ -139,4 +139,24 @@ public interface MedicineRepository extends JpaRepository<Medicine, Long> {
     long countByActiveTrueAndStockQuantityLessThanEqual(Integer threshold);
 
     long countByActiveTrueAndExpiryDateLessThanEqual(LocalDate date);
+
+    long countByPharmacyId(Long pharmacyId);
+
+    List<Medicine> findByPharmacyIdOrderByIdDesc(Long pharmacyId);
+
+    List<Medicine> findByPharmacyIsNull();
+
+    Optional<Medicine> findByIdAndPharmacyId(Long id, Long pharmacyId);
+
+    List<Medicine> findByPharmacyIdAndActiveTrueAndStockQuantityLessThanEqualOrderByStockQuantityAsc(
+            Long pharmacyId, Integer threshold);
+
+    List<Medicine> findByPharmacyIdAndActiveTrueAndExpiryDateLessThanEqualOrderByExpiryDateAsc(
+            Long pharmacyId, LocalDate date);
+
+    long countByPharmacyIdAndActiveTrue(Long pharmacyId);
+
+    long countByPharmacyIdAndActiveTrueAndStockQuantityLessThanEqual(Long pharmacyId, Integer threshold);
+
+    long countByPharmacyIdAndActiveTrueAndExpiryDateLessThanEqual(Long pharmacyId, LocalDate date);
 }

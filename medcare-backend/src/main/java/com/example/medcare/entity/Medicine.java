@@ -67,6 +67,10 @@ public class Medicine {
     @Builder.Default
     private boolean active = true;
 
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "pharmacy_id")
+    private Pharmacy pharmacy;
+
     @PrePersist
     @PreUpdate
     void validateStockNonNegative() {

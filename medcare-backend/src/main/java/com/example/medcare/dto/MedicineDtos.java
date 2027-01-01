@@ -86,7 +86,9 @@ public final class MedicineDtos {
             String batchNumber,
             LocalDate expiryDate,
             String imageUrl,
-            boolean active
+            boolean active,
+            Long pharmacyId,
+            String pharmacyName
     ) {
         public static MedicineResponse from(Medicine m) {
             return new MedicineResponse(
@@ -106,7 +108,9 @@ public final class MedicineDtos {
                     m.getBatchNumber(),
                     m.getExpiryDate(),
                     m.getImageUrl(),
-                    m.isActive()
+                    m.isActive(),
+                    m.getPharmacy() != null ? m.getPharmacy().getId() : null,
+                    m.getPharmacy() != null ? m.getPharmacy().getName() : null
             );
         }
     }

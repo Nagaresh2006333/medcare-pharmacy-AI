@@ -62,6 +62,20 @@ export default function AdminDashboardPage() {
   const [prescriptions, setPrescriptions] = useState([]);
   const [users, setUsers] = useState([]);
   const [interactions, setInteractions] = useState([]);
+  const [pharmacies, setPharmacies] = useState([]);
+  const [pharmacyForm, setPharmacyForm] = useState({
+    name: '',
+    licenseNumber: '',
+    phone: '',
+    address: '',
+    city: '',
+    state: '',
+    pincode: '',
+    pharmacistName: '',
+    pharmacistEmail: '',
+    pharmacistPassword: '',
+  });
+  const [savingPharmacy, setSavingPharmacy] = useState(false);
 
   const [editingMedId, setEditingMedId] = useState(null);
   const [medForm, setMedForm] = useState(EMPTY_MED);
@@ -81,14 +95,16 @@ export default function AdminDashboardPage() {
       api.get('/admin/prescriptions'),
       api.get('/admin/users'),
       api.get('/admin/interactions'),
+      api.get('/admin/pharmacies'),
     ])
-      .then(([d, m, o, p, u, ix]) => {
+      .then(([d, m, o, p, u, ix, ph]) => {
         setKpi(d.data);
         setMedicines(m.data || []);
         setOrders(o.data || []);
         setPrescriptions(p.data || []);
         setUsers(u.data || []);
         setInteractions(ix.data || []);
+        setPharmacies(ph.data || []);
       })
       .catch((err) => showToast(extractErrorMessage(err, 'Failed to load admin console'), 'danger'))
       .finally(() => setLoading(false));
@@ -273,6 +289,43 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const handleCreatePharmacy = async (e) => {
+    e.preventDefault();
+    setSavingPharmacy(true);
+    try {
+      await api.post('/admin/pharmacies', { ...pharmacyForm, approved: true });
+      showToast('Pharmacy and pharmacist account created', 'success');
+      setPharmacyForm({
+        name: '',
+        licenseNumber: '',
+        phone: '',
+        address: '',
+        city: '',
+        state: '',
+        pincode: '',
+        pharmacistName: '',
+        pharmacistEmail: '',
+        pharmacistPassword: '',
+      });
+      loadAll();
+    } catch (err) {
+      showToast(extractErrorMessage(err, 'Could not create pharmacy'), 'danger');
+    } finally {
+      setSavingPharmacy(false);
+    }
+  };
+
+  const handleTogglePharmacyApproval = async (ph) => {
+    const nextApproved = !(ph.approved && ph.active);
+    try {
+      await api.put(`/admin/pharmacies/${ph.id}/approval`, { approved: nextApproved, active: nextApproved });
+      showToast(`${ph.name} ${nextApproved ? 'approved & activated' : 'suspended'}`, nextApproved ? 'success' : 'warning');
+      loadAll();
+    } catch (err) {
+      showToast(extractErrorMessage(err, 'Could not update pharmacy status'), 'danger');
+    }
+  };
+
   const handleReviewRx = async (rxId, approved) => {
     const notes = window.prompt(
       approved ? 'Optional pharmacist approval note:' : 'Reason for rejection:',
@@ -333,6 +386,7 @@ export default function AdminDashboardPage() {
           { id: 'orders', label: `Orders (${orders.length})`, icon: <FiPackage size={14} /> },
           { id: 'prescriptions', label: `Rx Queue (${kpi?.pendingRxReviews ?? 0})`, icon: <FiFileText size={14} /> },
           { id: 'interactions', label: `Interactions (${interactions.length})`, icon: <FiShield size={14} /> },
+          { id: 'pharmacies', label: `Pharmacies (${pharmacies.length})`, icon: <FiBox size={14} /> },
           { id: 'users', label: `Users (${users.length})`, icon: <FiUsers size={14} /> },
         ].map((t) => (
           <li key={t.id} className="nav-item">
@@ -412,100 +466,13 @@ export default function AdminDashboardPage() {
 
       {tab === 'medicines' && (
         <div className="mc-card p-3 p-md-4">
-          <h6 className="fw-bold mb-3 d-flex align-items-center gap-2">
-            <FiPlus /> {editingMedId ? `Edit Medicine #${editingMedId}` : 'Add New Medicine'}
-          </h6>
-          <form onSubmit={handleMedSubmit} className="border rounded-3 p-3 bg-light mb-4">
-            <div className="row g-2">
-              <div className="col-md-3">
-                <label className="form-label small fw-semibold mb-1">Brand Name</label>
-                <input className="form-control form-control-sm" placeholder="e.g. Augmentin 625 Duo" required value={medForm.name}
-                  onChange={(e) => setMedForm({ ...medForm, name: e.target.value })} />
-              </div>
-              <div className="col-md-3">
-                <label className="form-label small fw-semibold mb-1">Ingredient(s) <span className="text-muted fw-normal">(separate multi with +)</span></label>
-                <input className="form-control form-control-sm" placeholder="e.g. Amoxicillin + Clavulanic Acid" required value={medForm.ingredient}
-                  onChange={(e) => setMedForm({ ...medForm, ingredient: e.target.value })} />
-              </div>
-              <div className="col-md-2">
-                <label className="form-label small fw-semibold mb-1">Strength</label>
-                <input className="form-control form-control-sm" placeholder="e.g. 500mg + 125mg" value={medForm.strength}
-                  onChange={(e) => setMedForm({ ...medForm, strength: e.target.value })} />
-              </div>
-              <div className="col-md-2">
-                <label className="form-label small fw-semibold mb-1">Dosage Form</label>
-                <select className="form-select form-select-sm" value={medForm.dosageForm}
-                  onChange={(e) => setMedForm({ ...medForm, dosageForm: e.target.value })}>
-                  {['Tablet', 'Capsule', 'Syrup', 'Chewable Tablet', 'Ointment', 'Drops', 'Injection', 'Inhaler'].map((df) => (
-                    <option key={df} value={df}>{df}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="col-md-2">
-                <label className="form-label small fw-semibold mb-1">Expiry Date</label>
-                <input type="date" className="form-control form-control-sm" required value={medForm.expiryDate}
-                  onChange={(e) => setMedForm({ ...medForm, expiryDate: e.target.value })} />
-              </div>
-
-              <div className="col-md-3">
-                <label className="form-label small fw-semibold mb-1">Manufacturer</label>
-                <input className="form-control form-control-sm" placeholder="Manufacturer" required value={medForm.manufacturer}
-                  onChange={(e) => setMedForm({ ...medForm, manufacturer: e.target.value })} />
-              </div>
-              <div className="col-md-3">
-                <label className="form-label small fw-semibold mb-1">Category</label>
-                <select className="form-select form-select-sm" value={medForm.category}
-                  onChange={(e) => setMedForm({ ...medForm, category: e.target.value })}>
-                  {['Pain & Fever', 'Antibiotics', 'Digestive Care', 'Allergy & Cold', 'Cough', 'Vitamins', 'Cardiac Care', 'Diabetes Care', 'First Aid'].map((c) => (
-                    <option key={c} value={c}>{c}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="col-md-2">
-                <label className="form-label small fw-semibold mb-1">Price (₹)</label>
-                <input type="number" step="0.01" min="0.01" className="form-control form-control-sm" placeholder="0.00" required value={medForm.price}
-                  onChange={(e) => setMedForm({ ...medForm, price: e.target.value })} />
-              </div>
-              <div className="col-md-2">
-                <label className="form-label small fw-semibold mb-1">Stock Qty</label>
-                <input type="number" min="0" className="form-control form-control-sm" placeholder="0" required value={medForm.stockQuantity}
-                  onChange={(e) => setMedForm({ ...medForm, stockQuantity: e.target.value })} />
-              </div>
-              <div className="col-md-2">
-                <label className="form-label small fw-semibold mb-1">Batch #</label>
-                <input className="form-control form-control-sm" placeholder="Batch #" required value={medForm.batchNumber}
-                  onChange={(e) => setMedForm({ ...medForm, batchNumber: e.target.value })} />
-              </div>
-
-              <div className="col-md-5">
-                <label className="form-label small fw-semibold mb-1">Description</label>
-                <input className="form-control form-control-sm" placeholder="Short description" value={medForm.description}
-                  onChange={(e) => setMedForm({ ...medForm, description: e.target.value })} />
-              </div>
-              <div className="col-md-4">
-                <label className="form-label small fw-semibold mb-1">Product Image</label>
-                <input type="file" accept="image/*" className="form-control form-control-sm"
-                  onChange={(e) => setMedImageFile(e.target.files?.[0] || null)} />
-              </div>
-              <div className="col-md-3 d-flex align-items-end pb-1">
-                <div className="form-check form-switch">
-                  <input className="form-check-input" type="checkbox" id="rxReqChk" checked={Boolean(medForm.prescriptionRequired)}
-                    onChange={(e) => setMedForm({ ...medForm, prescriptionRequired: e.target.checked })} />
-                  <label className="form-check-label small fw-semibold" htmlFor="rxReqChk">Prescription Required</label>
-                </div>
-              </div>
-            </div>
-            <div className="mt-3 d-flex gap-2">
-              <button type="submit" className="btn btn-teal btn-sm" disabled={savingMed}>
-                {savingMed ? 'Saving...' : editingMedId ? 'Update Medicine' : 'Create Medicine'}
-              </button>
-              {editingMedId && (
-                <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => { setEditingMedId(null); setMedForm(EMPTY_MED); setMedImageFile(null); }}>
-                  Cancel
-                </button>
-              )}
-            </div>
-          </form>
+          <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <h6 className="fw-bold mb-0">All Medicines Across Partner Pharmacies (Read-Only Oversight)</h6>
+            <span className="badge bg-info-subtle text-info-emphasis">Managed by Pharmacists</span>
+          </div>
+          <div className="alert alert-light border small text-muted py-2 mb-3">
+            Adding, deleting, and altering medicines or stock is controlled exclusively by each pharmacy&apos;s <strong>Pharmacist (`ROLE_PHARMACIST`)</strong>.
+          </div>
 
           <div className="table-responsive">
             <table className="table table-hover align-middle small">
@@ -513,13 +480,13 @@ export default function AdminDashboardPage() {
                 <tr>
                   <th>Image</th>
                   <th>Name / Ingredient(s)</th>
+                  <th>Pharmacy</th>
                   <th>Strength</th>
                   <th>Form</th>
                   <th>Price</th>
                   <th>Stock</th>
                   <th>Expiry</th>
                   <th>Status</th>
-                  <th className="text-end">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -541,6 +508,7 @@ export default function AdminDashboardPage() {
                       <div className="fw-semibold">{m.name} {(m.prescriptionRequired ?? m.rxRequired) && <span className="badge bg-danger ms-1">Rx</span>}</div>
                       <div className="text-muted" style={{ fontSize: 11 }}>{m.ingredient || m.activeSalt}</div>
                     </td>
+                    <td className="text-nowrap">{m.pharmacyName || '—'}</td>
                     <td className="text-nowrap">{m.strength || '—'}</td>
                     <td className="text-nowrap">{m.dosageForm}</td>
                     <td className="fw-semibold">{formatCurrency(m.price)}</td>
@@ -551,42 +519,6 @@ export default function AdminDashboardPage() {
                     </td>
                     <td className="text-nowrap">{formatDate(m.expiryDate)}</td>
                     <td>{m.active ? <span className="badge bg-success">Active</span> : <span className="badge bg-secondary">Inactive</span>}</td>
-                    <td className="text-end text-nowrap">
-                      <label className="btn btn-outline-secondary btn-sm py-0 px-2 me-1 mb-0" title="Upload Image">
-                        <FiImage size={12} />
-                        <input type="file" accept="image/*" className="d-none" onChange={(e) => handleQuickImageUpload(m.id, e.target.files?.[0])} />
-                      </label>
-                      <button
-                        type="button"
-                        className="btn btn-outline-teal btn-sm py-0 px-2 me-1"
-                        onClick={() => {
-                          setEditingMedId(m.id);
-                          setMedForm({
-                            name: m.name,
-                            ingredient: m.ingredient || m.activeSalt || '',
-                            strength: m.strength || '',
-                            activeSalt: m.activeSalt || '',
-                            manufacturer: m.manufacturer,
-                            category: m.category,
-                            dosageForm: m.dosageForm,
-                            description: m.description || '',
-                            price: m.price,
-                            stockQuantity: m.stockQuantity,
-                            prescriptionRequired: Boolean(m.prescriptionRequired ?? m.rxRequired),
-                            batchNumber: m.batchNumber,
-                            expiryDate: m.expiryDate,
-                            active: m.active,
-                          });
-                        }}
-                      >
-                        <FiEdit2 size={12} />
-                      </button>
-                      {m.active && (
-                        <button type="button" className="btn btn-outline-danger btn-sm py-0 px-2" onClick={() => handleSoftDelete(m)}>
-                          <FiTrash2 size={12} />
-                        </button>
-                      )}
-                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -597,7 +529,13 @@ export default function AdminDashboardPage() {
 
       {tab === 'orders' && (
         <div className="mc-card p-3 p-md-4">
-          <h6 className="fw-bold mb-3">All Customer Orders</h6>
+          <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <h6 className="fw-bold mb-0">All Customer Orders (Read-Only Oversight)</h6>
+            <span className="badge bg-info-subtle text-info-emphasis">Controlled by Pharmacists</span>
+          </div>
+          <div className="alert alert-light border small text-muted py-2 mb-3">
+            Order status updates, substitution approvals, and interaction reviews are controlled exclusively by <strong>Pharmacists (`ROLE_PHARMACIST`)</strong>.
+          </div>
           <div className="table-responsive">
             <table className="table table-hover align-middle small mb-0">
               <thead className="table-light">
@@ -606,10 +544,9 @@ export default function AdminDashboardPage() {
                   <th>Customer</th>
                   <th>Date</th>
                   <th>Total</th>
-                  <th>Rx</th>
+                  <th>Reviews</th>
                   <th>Status</th>
                   <th>Bill</th>
-                  <th>Update Status</th>
                 </tr>
               </thead>
               <tbody>
@@ -635,38 +572,14 @@ export default function AdminDashboardPage() {
                           </span>
                         )}
                         {o.requiresSubstitutionApproval && (
-                          <div className="d-flex align-items-center gap-1 flex-wrap">
-                            <span className={`badge ${o.substitutionApproved ? 'bg-success' : o.substitutionReviewed ? 'bg-danger' : 'bg-warning text-dark'}`}>
-                              {o.substitutionApproved ? 'Sub Approved' : o.substitutionReviewed ? 'Sub Rejected' : 'Awaiting Sub Approval'}
-                            </span>
-                            {!o.substitutionReviewed && o.status === 'PLACED' && (
-                              <>
-                                <button type="button" className="btn btn-success btn-sm py-0 px-1" style={{ fontSize: 10 }} onClick={() => handleReviewSubstitution(o.id, true)}>
-                                  Approve
-                                </button>
-                                <button type="button" className="btn btn-danger btn-sm py-0 px-1" style={{ fontSize: 10 }} onClick={() => handleReviewSubstitution(o.id, false)}>
-                                  Reject
-                                </button>
-                              </>
-                            )}
-                          </div>
+                          <span className={`badge ${o.substitutionApproved ? 'bg-success' : o.substitutionReviewed ? 'bg-danger' : 'bg-warning text-dark'}`}>
+                            {o.substitutionApproved ? 'Sub Approved' : o.substitutionReviewed ? 'Sub Rejected' : 'Awaiting Sub Approval'}
+                          </span>
                         )}
                         {o.requiresInteractionReview && (
-                          <div className="d-flex align-items-center gap-1 flex-wrap">
-                            <span className={`badge ${o.interactionApproved ? 'bg-success' : o.interactionReviewed ? 'bg-danger' : 'bg-danger-subtle text-danger-emphasis'}`}>
-                              {o.interactionApproved ? 'Interaction OK' : o.interactionReviewed ? 'Interaction Rejected' : 'Interaction Review'}
-                            </span>
-                            {!o.interactionReviewed && o.status === 'PLACED' && (
-                              <>
-                                <button type="button" className="btn btn-success btn-sm py-0 px-1" style={{ fontSize: 10 }} onClick={() => handleReviewInteraction(o.id, true)}>
-                                  Approve
-                                </button>
-                                <button type="button" className="btn btn-danger btn-sm py-0 px-1" style={{ fontSize: 10 }} onClick={() => handleReviewInteraction(o.id, false)}>
-                                  Reject
-                                </button>
-                              </>
-                            )}
-                          </div>
+                          <span className={`badge ${o.interactionApproved ? 'bg-success' : o.interactionReviewed ? 'bg-danger' : 'bg-danger-subtle text-danger-emphasis'}`}>
+                            {o.interactionApproved ? 'Interaction OK' : o.interactionReviewed ? 'Interaction Rejected' : 'Interaction Review'}
+                          </span>
                         )}
                         {!o.requiresRxApproval && !o.requiresSubstitutionApproval && !o.requiresInteractionReview && 'N/A'}
                       </div>
@@ -682,31 +595,6 @@ export default function AdminDashboardPage() {
                         <FiDownload size={12} className="me-1" /> PDF Bill
                       </button>
                     </td>
-                    <td>
-                      <select
-                        className="form-select form-select-sm"
-                        style={{ minWidth: 150 }}
-                        value={o.status}
-                        disabled={o.status === 'CANCELLED' || o.status === 'DELIVERED'}
-                        onChange={(e) => handleOrderStatus(o.id, e.target.value)}
-                      >
-                        {ORDER_STATUSES.map((st) => (
-                          <option
-                            key={st}
-                            value={st}
-                            disabled={
-                              st !== 'PLACED' &&
-                              st !== 'CANCELLED' &&
-                              ((o.requiresRxApproval && !o.prescriptionApproved) ||
-                                (o.requiresSubstitutionApproval && !o.substitutionApproved) ||
-                                (o.requiresInteractionReview && !o.interactionApproved))
-                            }
-                          >
-                            {st}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -717,7 +605,13 @@ export default function AdminDashboardPage() {
 
       {tab === 'prescriptions' && (
         <div className="mc-card p-3 p-md-4">
-          <h6 className="fw-bold mb-3">Pharmacist Prescription Review Queue</h6>
+          <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <h6 className="fw-bold mb-0">Prescriptions (Read-Only Oversight)</h6>
+            <span className="badge bg-info-subtle text-info-emphasis">Reviewed by Pharmacists</span>
+          </div>
+          <div className="alert alert-light border small text-muted py-2 mb-3">
+            Approving or rejecting prescriptions is controlled exclusively by <strong>Pharmacists (`ROLE_PHARMACIST`)</strong>.
+          </div>
           {prescriptions.length === 0 ? (
             <div className="text-center py-4 text-muted small">No prescriptions uploaded yet.</div>
           ) : (
@@ -730,7 +624,7 @@ export default function AdminDashboardPage() {
                     <th>File</th>
                     <th>AI Summary</th>
                     <th>Status</th>
-                    <th className="text-end">Action</th>
+                    <th>Notes</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -760,14 +654,7 @@ export default function AdminDashboardPage() {
                           <span className="badge bg-danger">Rejected</span>
                         )}
                       </td>
-                      <td className="text-end text-nowrap">
-                        <button type="button" className="btn btn-success btn-sm me-1" onClick={() => handleReviewRx(p.id, true)}>
-                          <FiCheck size={13} className="me-1" /> Approve
-                        </button>
-                        <button type="button" className="btn btn-danger btn-sm" onClick={() => handleReviewRx(p.id, false)}>
-                          <FiX size={13} className="me-1" /> Reject
-                        </button>
-                      </td>
+                      <td className="small text-muted">{p.pharmacistNotes || '—'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -900,13 +787,107 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
+      {tab === 'pharmacies' && (
+        <div className="mc-card p-3 p-md-4">
+          <h6 className="fw-bold mb-3">Partner Pharmacies &amp; Approval Queue</h6>
+          <form onSubmit={handleCreatePharmacy} className="border rounded-3 p-3 bg-light mb-4">
+            <div className="small fw-semibold text-teal mb-2">Create Pharmacy &amp; Pharmacist Login (Admin-Controlled)</div>
+            <div className="row g-2">
+              <div className="col-md-4">
+                <input className="form-control form-control-sm" placeholder="Pharmacy Name *" required value={pharmacyForm.name}
+                  onChange={(e) => setPharmacyForm({ ...pharmacyForm, name: e.target.value })} />
+              </div>
+              <div className="col-md-4">
+                <input className="form-control form-control-sm" placeholder="License Number *" required value={pharmacyForm.licenseNumber}
+                  onChange={(e) => setPharmacyForm({ ...pharmacyForm, licenseNumber: e.target.value })} />
+              </div>
+              <div className="col-md-4">
+                <input className="form-control form-control-sm" placeholder="Phone" value={pharmacyForm.phone}
+                  onChange={(e) => setPharmacyForm({ ...pharmacyForm, phone: e.target.value })} />
+              </div>
+              <div className="col-md-5">
+                <input className="form-control form-control-sm" placeholder="Street Address" value={pharmacyForm.address}
+                  onChange={(e) => setPharmacyForm({ ...pharmacyForm, address: e.target.value })} />
+              </div>
+              <div className="col-md-3">
+                <input className="form-control form-control-sm" placeholder="City" value={pharmacyForm.city}
+                  onChange={(e) => setPharmacyForm({ ...pharmacyForm, city: e.target.value })} />
+              </div>
+              <div className="col-md-2">
+                <input className="form-control form-control-sm" placeholder="State" value={pharmacyForm.state}
+                  onChange={(e) => setPharmacyForm({ ...pharmacyForm, state: e.target.value })} />
+              </div>
+              <div className="col-md-2">
+                <input className="form-control form-control-sm" placeholder="Pincode" value={pharmacyForm.pincode}
+                  onChange={(e) => setPharmacyForm({ ...pharmacyForm, pincode: e.target.value })} />
+              </div>
+              <div className="col-md-4">
+                <input className="form-control form-control-sm" placeholder="Pharmacist Full Name *" required value={pharmacyForm.pharmacistName}
+                  onChange={(e) => setPharmacyForm({ ...pharmacyForm, pharmacistName: e.target.value })} />
+              </div>
+              <div className="col-md-4">
+                <input type="email" className="form-control form-control-sm" placeholder="Pharmacist Login Email *" required value={pharmacyForm.pharmacistEmail}
+                  onChange={(e) => setPharmacyForm({ ...pharmacyForm, pharmacistEmail: e.target.value })} />
+              </div>
+              <div className="col-md-3">
+                <input type="password" className="form-control form-control-sm" placeholder="Temp Password (8+ chars) *" required value={pharmacyForm.pharmacistPassword}
+                  onChange={(e) => setPharmacyForm({ ...pharmacyForm, pharmacistPassword: e.target.value })} />
+              </div>
+              <div className="col-md-1 d-grid">
+                <button type="submit" className="btn btn-teal btn-sm" disabled={savingPharmacy}>
+                  {savingPharmacy ? '...' : 'Add'}
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <div className="table-responsive">
+            <table className="table table-hover align-middle small mb-0">
+              <thead className="table-light">
+                <tr>
+                  <th>Pharmacy</th><th>License #</th><th>Location</th><th>Medicines</th><th>Pharmacists</th><th>Status</th><th className="text-end">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pharmacies.map((ph) => {
+                  const activeApproved = ph.approved && ph.active;
+                  return (
+                    <tr key={ph.id}>
+                      <td className="fw-semibold">{ph.name}</td>
+                      <td><code>{ph.licenseNumber}</code></td>
+                      <td>{ph.city || '—'}, {ph.state || '—'}</td>
+                      <td>{ph.medicineCount}</td>
+                      <td>{ph.pharmacistCount}</td>
+                      <td>
+                        <span className={`badge ${activeApproved ? 'bg-success' : 'bg-warning text-dark'}`}>
+                          {activeApproved ? 'Approved' : 'Suspended'}
+                        </span>
+                      </td>
+                      <td className="text-end">
+                        <button
+                          type="button"
+                          className={`btn btn-sm py-0 px-2 ${activeApproved ? 'btn-outline-danger' : 'btn-success'}`}
+                          onClick={() => handleTogglePharmacyApproval(ph)}
+                        >
+                          {activeApproved ? 'Suspend' : 'Approve'}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
       {tab === 'users' && (
         <div className="mc-card p-3 p-md-4">
           <h6 className="fw-bold mb-3">Registered Users (No Password Hashes Exposed)</h6>
           <div className="table-responsive">
             <table className="table table-hover align-middle small mb-0">
               <thead className="table-light">
-                <tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Joined</th></tr>
+                <tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Pharmacy</th><th>Joined</th></tr>
               </thead>
               <tbody>
                 {users.map((u) => (
@@ -915,10 +896,11 @@ export default function AdminDashboardPage() {
                     <td className="fw-semibold">{u.name}</td>
                     <td>{u.email}</td>
                     <td>
-                      <span className={`badge ${u.role === 'ROLE_ADMIN' ? 'bg-primary' : 'bg-teal-soft'}`}>
+                      <span className={`badge ${u.role === 'ROLE_ADMIN' ? 'bg-primary' : u.role === 'ROLE_PHARMACIST' ? 'bg-info text-dark' : 'bg-teal-soft'}`}>
                         {u.role}
                       </span>
                     </td>
+                    <td className="text-muted">{u.pharmacy?.name || '—'}</td>
                     <td>{formatDateTime(u.createdAt)}</td>
                   </tr>
                 ))}

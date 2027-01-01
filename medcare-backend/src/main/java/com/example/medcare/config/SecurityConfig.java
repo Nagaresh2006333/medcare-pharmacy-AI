@@ -68,10 +68,12 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/auth/**", "/api/health", "/api/ai/status", "/uploads/**").permitAll()
                         .requestMatchers("/api/admin/**", "/admin/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/medicines/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/api/medicines/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/api/medicines/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/medicines/**").permitAll()
+                        .requestMatchers("/api/pharmacy/**").hasRole("PHARMACIST")
+                        .requestMatchers(HttpMethod.POST, "/api/medicines/**").hasRole("PHARMACIST")
+                        .requestMatchers(HttpMethod.PUT, "/api/medicines/**").hasRole("PHARMACIST")
+                        .requestMatchers(HttpMethod.PATCH, "/api/medicines/**").hasRole("PHARMACIST")
+                        .requestMatchers(HttpMethod.DELETE, "/api/medicines/**").hasRole("PHARMACIST")
+                        .requestMatchers(HttpMethod.GET, "/api/medicines/**", "/api/pharmacies").permitAll()
                         .requestMatchers(
                                 "/api/orders/**",
                                 "/api/cart/**",
@@ -80,7 +82,7 @@ public class SecurityConfig {
                                 "/api/ai/**",
                                 "/api/user/**",
                                 "/api/users/**"
-                        ).hasAnyRole("USER", "ADMIN")
+                        ).hasAnyRole("USER", "PHARMACIST", "ADMIN")
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)

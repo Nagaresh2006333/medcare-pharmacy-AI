@@ -5,10 +5,8 @@ import com.example.medcare.service.*;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -25,6 +23,34 @@ public class AdminController {
     private final InteractionCheckService interactionCheckService;
     private final InventoryAlertService inventoryAlertService;
     private final AuditLogService auditLogService;
+    private final PharmacyService pharmacyService;
+
+    @GetMapping("/pharmacies")
+    public List<PharmacyDtos.PharmacyResponse> listPharmacies() {
+        return pharmacyService.listAllAdmin();
+    }
+
+    @PostMapping("/pharmacies")
+    public ResponseEntity<PharmacyDtos.PharmacyResponse> createPharmacy(
+            @Valid @RequestBody PharmacyDtos.CreatePharmacyRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(pharmacyService.createPharmacyWithPharmacist(request));
+    }
+
+    @PutMapping("/pharmacies/{id}/approval")
+    public PharmacyDtos.PharmacyResponse updatePharmacyApproval(
+            @PathVariable Long id,
+            @Valid @RequestBody PharmacyDtos.ApprovalRequest request) {
+        return pharmacyService.updateApproval(id, request);
+    }
+
+    @PostMapping("/pharmacies/{id}/pharmacists")
+    public ResponseEntity<UserDtos.UserResponse> addPharmacist(
+            @PathVariable Long id,
+            @Valid @RequestBody PharmacyDtos.AddPharmacistRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(pharmacyService.addPharmacistToPharmacy(id, request));
+    }
 
     @GetMapping("/audit-logs")
     public AuditLogDtos.AuditLogPageResponse auditLogs(
@@ -53,56 +79,9 @@ public class AdminController {
         return medicineService.listAllAdmin();
     }
 
-    @PostMapping("/medicines")
-    public ResponseEntity<MedicineDtos.MedicineResponse> createMedicine(
-            @Valid @RequestBody MedicineDtos.MedicineRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(medicineService.create(request));
-    }
-
-    @PutMapping("/medicines/{id}")
-    public MedicineDtos.MedicineResponse updateMedicine(
-            @PathVariable Long id,
-            @Valid @RequestBody MedicineDtos.MedicineRequest request) {
-        return medicineService.update(id, request);
-    }
-
-    @PostMapping(value = "/medicines/{id}/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public MedicineDtos.MedicineResponse uploadMedicineImage(
-            @PathVariable Long id,
-            @RequestParam("image") MultipartFile image) {
-        return medicineService.uploadImage(id, image);
-    }
-
-    @DeleteMapping("/medicines/{id}")
-    public ResponseEntity<Void> deleteMedicine(@PathVariable Long id) {
-        medicineService.softDelete(id);
-        return ResponseEntity.noContent().build();
-    }
-
     @GetMapping("/orders")
     public List<OrderDtos.OrderResponse> listOrders() {
         return orderService.listAllAdmin();
-    }
-
-    @PutMapping("/orders/{id}/status")
-    public OrderDtos.OrderResponse updateOrderStatus(
-            @PathVariable Long id,
-            @Valid @RequestBody OrderDtos.UpdateOrderStatusRequest request) {
-        return orderService.updateStatus(id, request.status());
-    }
-
-    @PutMapping("/orders/{id}/substitution-review")
-    public OrderDtos.OrderResponse reviewSubstitution(
-            @PathVariable Long id,
-            @Valid @RequestBody OrderDtos.ReviewSubstitutionRequest request) {
-        return orderService.reviewSubstitution(id, request);
-    }
-
-    @PutMapping("/orders/{id}/interaction-review")
-    public OrderDtos.OrderResponse reviewInteraction(
-            @PathVariable Long id,
-            @Valid @RequestBody OrderDtos.ReviewInteractionRequest request) {
-        return orderService.reviewInteraction(id, request);
     }
 
     @GetMapping("/interactions")
@@ -132,13 +111,6 @@ public class AdminController {
     @GetMapping("/prescriptions")
     public List<PrescriptionDtos.PrescriptionResponse> listPrescriptions() {
         return prescriptionService.listAllAdmin();
-    }
-
-    @PutMapping("/prescriptions/{id}/review")
-    public PrescriptionDtos.PrescriptionResponse reviewPrescription(
-            @PathVariable Long id,
-            @Valid @RequestBody PrescriptionDtos.ReviewPrescriptionRequest request) {
-        return prescriptionService.review(id, request);
     }
 
     @GetMapping("/users")

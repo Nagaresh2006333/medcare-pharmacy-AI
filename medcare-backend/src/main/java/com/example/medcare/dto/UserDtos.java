@@ -15,6 +15,7 @@ public final class UserDtos {
             String name,
             String email,
             Role role,
+            PharmacyDtos.PharmacySummary pharmacy,
             Instant createdAt
     ) {
         public static UserResponse from(User user) {
@@ -23,6 +24,7 @@ public final class UserDtos {
                     user.getName(),
                     user.getEmail(),
                     user.getRole(),
+                    PharmacyDtos.PharmacySummary.from(user.getPharmacy()),
                     user.getCreatedAt()
             );
         }

@@ -18,6 +18,7 @@ public class CustomUserDetails implements UserDetails {
     private final String email;
     private final String password;
     private final Role role;
+    private final Long pharmacyId;
     private final Collection<? extends GrantedAuthority> authorities;
 
     public CustomUserDetails(User user) {
@@ -26,6 +27,7 @@ public class CustomUserDetails implements UserDetails {
         this.email = user.getEmail();
         this.password = user.getPassword();
         this.role = user.getRole();
+        this.pharmacyId = user.getPharmacy() != null ? user.getPharmacy().getId() : null;
         this.authorities = List.of(new SimpleGrantedAuthority(user.getRole().name()));
     }
 

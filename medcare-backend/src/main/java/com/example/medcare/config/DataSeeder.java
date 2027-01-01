@@ -2,10 +2,12 @@ package com.example.medcare.config;
 
 import com.example.medcare.entity.Address;
 import com.example.medcare.entity.Medicine;
+import com.example.medcare.entity.Pharmacy;
 import com.example.medcare.entity.Role;
 import com.example.medcare.entity.User;
 import com.example.medcare.repository.AddressRepository;
 import com.example.medcare.repository.MedicineRepository;
+import com.example.medcare.repository.PharmacyRepository;
 import com.example.medcare.repository.UserRepository;
 import com.example.medcare.service.IngredientOverlapService;
 import lombok.RequiredArgsConstructor;
@@ -28,13 +30,67 @@ public class DataSeeder implements CommandLineRunner {
     private final UserRepository userRepository;
     private final AddressRepository addressRepository;
     private final MedicineRepository medicineRepository;
+    private final PharmacyRepository pharmacyRepository;
     private final PasswordEncoder passwordEncoder;
     private final IngredientOverlapService ingredientOverlapService;
 
     @Override
     public void run(String... args) {
         seedUsers();
-        seedMedicines();
+        List<Pharmacy> demoPharmacies = seedPharmacies();
+        seedMedicines(demoPharmacies);
+    }
+
+    private List<Pharmacy> seedPharmacies() {
+        Pharmacy apollo = pharmacyRepository.findByLicenseNumberIgnoreCase("DL-KA-BLR-1001").orElseGet(() ->
+                pharmacyRepository.save(Pharmacy.builder()
+                        .name("Apollo Care Pharmacy")
+                        .licenseNumber("DL-KA-BLR-1001")
+                        .phone("9800112233")
+                        .address("18 CMH Road, Indiranagar")
+                        .city("Bengaluru")
+                        .state("Karnataka")
+                        .pincode("560038")
+                        .approved(true)
+                        .active(true)
+                        .build()));
+
+        Pharmacy wellness = pharmacyRepository.findByLicenseNumberIgnoreCase("DL-KA-BLR-1002").orElseGet(() ->
+                pharmacyRepository.save(Pharmacy.builder()
+                        .name("Wellness Plus Pharmacy")
+                        .licenseNumber("DL-KA-BLR-1002")
+                        .phone("9800445566")
+                        .address("74 100 Feet Road, Koramangala")
+                        .city("Bengaluru")
+                        .state("Karnataka")
+                        .pincode("560034")
+                        .approved(true)
+                        .active(true)
+                        .build()));
+
+        if (!userRepository.existsByEmailIgnoreCase("pharma1@medcare.local")) {
+            userRepository.save(User.builder()
+                    .name("Dr. Vikram Rao")
+                    .email("pharma1@medcare.local")
+                    .password(passwordEncoder.encode("Pharma@123"))
+                    .role(Role.ROLE_PHARMACIST)
+                    .pharmacy(apollo)
+                    .build());
+            log.info("Seeded demo pharmacist user: pharma1@medcare.local (Apollo Care Pharmacy)");
+        }
+
+        if (!userRepository.existsByEmailIgnoreCase("pharma2@medcare.local")) {
+            userRepository.save(User.builder()
+                    .name("Dr. Meera Nair")
+                    .email("pharma2@medcare.local")
+                    .password(passwordEncoder.encode("Pharma@123"))
+                    .role(Role.ROLE_PHARMACIST)
+                    .pharmacy(wellness)
+                    .build());
+            log.info("Seeded demo pharmacist user: pharma2@medcare.local (Wellness Plus Pharmacy)");
+        }
+
+        return List.of(apollo, wellness);
     }
 
     private void seedUsers() {
@@ -72,9 +128,9 @@ public class DataSeeder implements CommandLineRunner {
         }
     }
 
-    private void seedMedicines() {
+    private void seedMedicines(List<Pharmacy> pharmacies) {
         if (medicineRepository.count() > 0) {
-            backfillMissingImages();
+            backfillMissingImages(pharmacies);
             return;
         }
 
@@ -359,18 +415,23 @@ public class DataSeeder implements CommandLineRunner {
                         .build()
         );
 
-        meds.forEach(m -> {
+        for (int i = 0; i < meds.size(); i++) {
+            Medicine m = meds.get(i);
             m.setImageUrl(categoryImageUrl(m.getCategory()));
             populateIngredientAndStrength(m);
-        });
+            if (!pharmacies.isEmpty()) {
+                m.setPharmacy(pharmacies.get(i % pharmacies.size()));
+            }
+        }
         medicineRepository.saveAll(meds);
-        log.info("Seeded {} realistic medicines into catalog", meds.size());
+        log.info("Seeded {} realistic medicines across {} pharmacies", meds.size(), pharmacies.size());
     }
 
-    private void backfillMissingImages() {
+    private void backfillMissingImages(List<Pharmacy> pharmacies) {
         List<Medicine> all = medicineRepository.findAll();
         boolean changed = false;
-        for (Medicine m : all) {
+        for (int i = 0; i < all.size(); i++) {
+            Medicine m = all.get(i);
             if (m.getImageUrl() == null || m.getImageUrl().isBlank()) {
                 m.setImageUrl(categoryImageUrl(m.getCategory()));
                 changed = true;
@@ -380,10 +441,14 @@ public class DataSeeder implements CommandLineRunner {
                 populateIngredientAndStrength(m);
                 changed = true;
             }
+            if (m.getPharmacy() == null && !pharmacies.isEmpty()) {
+                m.setPharmacy(pharmacies.get(i % pharmacies.size()));
+                changed = true;
+            }
         }
         if (changed) {
             medicineRepository.saveAll(all);
-            log.info("Backfilled product images, ingredients, and strengths for existing medicines");
+            log.info("Backfilled product images, ingredients, strengths, and pharmacies for existing medicines");
         }
     }
 
