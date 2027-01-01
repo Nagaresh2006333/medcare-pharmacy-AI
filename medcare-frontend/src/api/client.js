@@ -17,7 +17,24 @@ api.interceptors.request.use((config) => {
 });
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const contentType = String(response.headers?.['content-type'] || '').toLowerCase();
+    const isBlob = response.config?.responseType === 'blob';
+    if (!isBlob && contentType.includes('text/html')) {
+      const err = new Error(
+        'Backend API is not connected yet. Set VITE_API_BASE_URL in Netlify to your deployed Spring Boot backend URL.'
+      );
+      err.response = {
+        status: 503,
+        data: {
+          message:
+            'Backend API is not connected yet. Set VITE_API_BASE_URL in Netlify to your deployed Spring Boot backend URL.',
+        },
+      };
+      return Promise.reject(err);
+    }
+    return response;
+  },
   (error) => {
     const status = error.response?.status;
     const isAuthEndpoint =

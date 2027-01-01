@@ -11,7 +11,7 @@ import {
   FiFileText,
   FiX,
 } from 'react-icons/fi';
-import api from '../api/client.js';
+import api, { extractErrorMessage } from '../api/client.js';
 import MedicineCard from '../components/MedicineCard.jsx';
 import LoadingSpinner from '../components/LoadingSpinner.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -24,10 +24,17 @@ export default function HomePage() {
   const [query, setQuery] = useState('');
   const [aiStatus, setAiStatus] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [apiError, setApiError] = useState('');
 
   useEffect(() => {
-    api.get('/ai/status').then((res) => setAiStatus(res.data)).catch(() => null);
-    api.get('/medicines/categories').then((res) => setCategories(res.data || [])).catch(() => []);
+    api.get('/ai/status')
+      .then((res) => {
+        if (res.data && typeof res.data === 'object') setAiStatus(res.data);
+      })
+      .catch(() => null);
+    api.get('/medicines/categories')
+      .then((res) => setCategories(Array.isArray(res.data) ? res.data : []))
+      .catch(() => setCategories([]));
   }, []);
 
   useEffect(() => {
@@ -39,7 +46,14 @@ export default function HomePage() {
     const t = setTimeout(() => {
       api.get('/medicines', { params })
         .then((res) => {
-          if (active) setMedicines(res.data || []);
+          if (!active) return;
+          setMedicines(Array.isArray(res.data) ? res.data : []);
+          setApiError('');
+        })
+        .catch((err) => {
+          if (!active) return;
+          setMedicines([]);
+          setApiError(extractErrorMessage(err, 'Unable to load medicines from backend API.'));
         })
         .finally(() => {
           if (active) setLoading(false);
@@ -55,6 +69,11 @@ export default function HomePage() {
 
   return (
     <div className="container-fluid px-0">
+      {apiError && (
+        <div className="alert alert-warning py-2 px-3 small d-flex align-items-center justify-content-between mb-3" role="alert">
+          <span><strong>Backend Not Connected:</strong> {apiError}</span>
+        </div>
+      )}
       {/* Hero Banner */}
       <div className="mc-hero p-4 p-md-5 text-white mb-4 mc-fade-in">
         <div className="mc-hero-orb" style={{ width: 280, height: 280, top: -90, right: -60 }} />

@@ -30,10 +30,11 @@ export default function MedicinesPage() {
     last: true,
   });
   const [loading, setLoading] = useState(true);
+  const [apiError, setApiError] = useState('');
 
   useEffect(() => {
     api.get('/medicines/categories')
-      .then((res) => setCategories(res.data || []))
+      .then((res) => setCategories(Array.isArray(res.data) ? res.data : []))
       .catch(() => setCategories([]));
   }, []);
 
@@ -60,7 +61,8 @@ export default function MedicinesPage() {
       api.get('/medicines/page', { params })
         .then((res) => {
           if (!active) return;
-          setMedicines(res.data?.content || []);
+          setMedicines(Array.isArray(res.data?.content) ? res.data.content : []);
+          setApiError('');
           setPageMeta({
             page: res.data?.page ?? 0,
             size: res.data?.size ?? pageSize,
@@ -72,7 +74,9 @@ export default function MedicinesPage() {
         })
         .catch((err) => {
           if (active) {
-            showToast(extractErrorMessage(err, 'Failed to load medicines'), 'danger');
+            const msg = extractErrorMessage(err, 'Failed to load medicines');
+            setApiError(msg);
+            showToast(msg, 'danger');
             setMedicines([]);
           }
         })
@@ -102,6 +106,11 @@ export default function MedicinesPage() {
 
   return (
     <div className="container-fluid px-0">
+      {apiError && (
+        <div className="alert alert-warning py-2 px-3 small mb-3" role="alert">
+          <strong>Backend Not Connected:</strong> {apiError}
+        </div>
+      )}
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
           <h4 className="fw-bold mb-1">Medicines Catalog</h4>
