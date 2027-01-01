@@ -1,3 +1,5 @@
+import { resolveBackendUrl } from '../config/apiBase.js';
+
 const CATEGORY_COLORS = {
   'Pain & Fever': ['#0f766e', '#ccfbf1'],
   'Antibiotics': ['#0369a1', '#e0f2fe'],
@@ -37,10 +39,13 @@ export function resolveMedicineImage(medicine) {
   if (!medicine) return createMedicineFallbackSvg();
   const url = medicine.imageUrl;
   if (url && typeof url === 'string' && url.trim() !== '') {
-    if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('/') || url.startsWith('data:')) {
+    if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
       return url;
     }
-    return `/uploads/${url}`;
+    if (url.startsWith('/')) {
+      return resolveBackendUrl(url);
+    }
+    return resolveBackendUrl(`/uploads/${url}`);
   }
   return createMedicineFallbackSvg(medicine.name, medicine.category);
 }

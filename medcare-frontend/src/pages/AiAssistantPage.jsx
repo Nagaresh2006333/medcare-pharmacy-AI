@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { FiSend, FiUploadCloud, FiShoppingCart, FiInfo, FiFileText, FiRefreshCw } from 'react-icons/fi';
 import api, { extractErrorMessage } from '../api/client.js';
+import { API_BASE_URL } from '../config/apiBase.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
@@ -65,7 +66,7 @@ export default function AiAssistantPage() {
       message: text,
       token: token || '',
     });
-    const es = new EventSource(`/api/ai/chat/stream?${params.toString()}`);
+    const es = new EventSource(`${API_BASE_URL}/ai/chat/stream?${params.toString()}`);
     eventSourceRef.current = es;
 
     es.addEventListener('meta', (event) => {
