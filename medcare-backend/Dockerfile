@@ -13,7 +13,8 @@ FROM eclipse-temurin:25-jre
 WORKDIR /app
 
 COPY --from=build /app/target/*.jar app.jar
-RUN mkdir -p /app/uploads /app/uploads-private/prescriptions
+COPY uploads ./uploads
+RUN mkdir -p /app/uploads-private/prescriptions
 
 ENV PORT=8080
 EXPOSE 8080
