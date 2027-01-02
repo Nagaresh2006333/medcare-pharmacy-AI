@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { FiActivity, FiMail, FiLock, FiShield, FiUser } from 'react-icons/fi';
+import { FiActivity, FiMail, FiLock } from 'react-icons/fi';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { extractErrorMessage } from '../api/client.js';
@@ -47,12 +47,6 @@ export default function LoginPage() {
     } finally {
       setSubmitting(false);
     }
-  };
-
-  const fillDemo = (demoEmail, demoPassword) => {
-    setEmail(demoEmail);
-    setPassword(demoPassword);
-    setError('');
   };
 
   return (
@@ -120,33 +114,6 @@ export default function LoginPage() {
             {submitting ? 'Signing in...' : 'Sign In'}
           </button>
         </form>
-
-        <div className="mt-4 pt-3 border-top">
-          <div className="small text-muted text-center mb-2">Quick-fill demo accounts</div>
-          <div className="d-flex flex-wrap gap-2">
-            <button
-              type="button"
-              className="btn btn-outline-teal btn-sm flex-fill d-flex align-items-center justify-content-center gap-1"
-              onClick={() => fillDemo('user@medcare.local', 'User@1234')}
-            >
-              <FiUser size={13} /> Customer
-            </button>
-            <button
-              type="button"
-              className="btn btn-outline-primary btn-sm flex-fill d-flex align-items-center justify-content-center gap-1"
-              onClick={() => fillDemo('pharma1@medcare.local', 'Pharma@123')}
-            >
-              <FiActivity size={13} /> Pharmacy
-            </button>
-            <button
-              type="button"
-              className="btn btn-outline-secondary btn-sm flex-fill d-flex align-items-center justify-content-center gap-1"
-              onClick={() => fillDemo('admin@medcare.local', 'Admin@123')}
-            >
-              <FiShield size={13} /> Admin
-            </button>
-          </div>
-        </div>
 
         <p className="text-center small text-muted mt-4 mb-0">
           New to Med-Care? <Link to="/register" className="text-teal fw-semibold">Create an account</Link>
